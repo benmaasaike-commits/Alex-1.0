@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "sdk_version": "0.22.2",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://fygwzykduagfphwewdxy.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "spook-archive-mcp",
+      "version": "0.1.0",
+      "title": "SPOOK Archive"
+    },
+    "tools": [
+      {
+        "name": "list_stories",
+        "title": "List stories",
+        "description": "Return the SPOOK anthology's 54 case files with id, title, document type, and page count.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_highlights",
+        "title": "List my highlights",
+        "description": "Return the signed-in reader's saved highlights (quote, story id, page number, created_at). Optionally filter by story_id.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "story_id": {
+              "description": "Filter to a single story id (1-54).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 54
+            },
+            "limit": {
+              "default": 100,
+              "description": "Max highlights to return.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_reading_progress",
+        "title": "Get reading progress",
+        "description": "Return the signed-in reader's furthest page reached per story across the SPOOK anthology.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Spook Archive Share",
+  "description": "Bureau archival reader and sharing platform for Spook & Under Blue Skies series.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

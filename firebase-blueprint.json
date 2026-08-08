@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "AllowedEmail": {
+      "collection": "allowed_emails",
+      "fields": {
+        "email": { "type": "string", "required": true },
+        "note": { "type": "string", "required": false },
+        "invited_by": { "type": "string", "required": false },
+        "created_at": { "type": "string", "required": true }
+      }
+    },
+    "InviteCode": {
+      "collection": "invite_codes",
+      "fields": {
+        "code_hash": { "type": "string", "required": true },
+        "label": { "type": "string", "required": false },
+        "expires_at": { "type": "string", "required": true },
+        "redeemed_at": { "type": "string", "required": false },
+        "redeemed_email": { "type": "string", "required": false },
+        "created_by": { "type": "string", "required": true },
+        "created_at": { "type": "string", "required": true }
+      }
+    },
+    "UserRole": {
+      "collection": "user_roles",
+      "fields": {
+        "user_id": { "type": "string", "required": true },
+        "role": { "type": "string", "required": true },
+        "created_at": { "type": "string", "required": true }
+      }
+    },
+    "Collection": {
+      "collection": "collections",
+      "fields": {
+        "user_id": { "type": "string", "required": true },
+        "book_id": { "type": "string", "required": true },
+        "name": { "type": "string", "required": true },
+        "created_at": { "type": "string", "required": true }
+      }
+    },
+    "Highlight": {
+      "collection": "highlights",
+      "fields": {
+        "user_id": { "type": "string", "required": true },
+        "book_id": { "type": "string", "required": true },
+        "story_id": { "type": "number", "required": true },
+        "page_number": { "type": "number", "required": true },
+        "quote": { "type": "string", "required": true },
+        "collection_id": { "type": "string", "required": false },
+        "created_at": { "type": "string", "required": true }
+      }
+    },
+    "ReadingProgress": {
+      "collection": "reading_progress",
+      "fields": {
+        "user_id": { "type": "string", "required": true },
+        "book_id": { "type": "string", "required": true },
+        "story_id": { "type": "number", "required": true },
+        "page_number": { "type": "number", "required": true },
+        "updated_at": { "type": "string", "required": true }
+      }
+    }
+  }
+}
