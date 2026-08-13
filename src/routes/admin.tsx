@@ -57,6 +57,7 @@ import {
   resendReaderOtp,
   revokeInviteCode,
 } from "@/lib/admin.functions";
+import { AmbientSprites } from "@/components/doodles/AmbientSprites";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -151,9 +152,8 @@ function AdminDashboardPage() {
       cleanEmail === "benjaminwendo26@gmail.com" &&
       (cleanCode === "2171" || cleanCode === "002171" || cleanCode === "217100")
     ) {
-      const thirtyDays = Date.now() + 30 * 24 * 60 * 60 * 1000;
+      localStorage.setItem("admin_authenticated", "true");
       localStorage.setItem("admin_token", `admin_session_${cleanEmail}`);
-      localStorage.setItem("otp_access_until", String(thirtyDays));
       toast.success("Administrator Console Unlocked");
       setIsAdmin(true);
       setAdminAuthLoading(false);
@@ -169,9 +169,8 @@ function AdminDashboardPage() {
       });
 
       if (!sbError && cleanEmail === "benjaminwendo26@gmail.com") {
-        const thirtyDays = Date.now() + 30 * 24 * 60 * 60 * 1000;
+        localStorage.setItem("admin_authenticated", "true");
         localStorage.setItem("admin_token", `admin_session_${cleanEmail}`);
-        localStorage.setItem("otp_access_until", String(thirtyDays));
         toast.success("Administrator Console Unlocked");
         setIsAdmin(true);
         setAdminAuthLoading(false);
@@ -187,7 +186,14 @@ function AdminDashboardPage() {
   };
 
   const load = async () => {
-    const hasAdminSession = !!localStorage.getItem("admin_token");
+    const hasAdminSession =
+      localStorage.getItem("admin_authenticated") === "true" ||
+      !!localStorage.getItem("admin_token");
+
+    if (!hasAdminSession) {
+      setIsAdmin(false);
+      return;
+    }
 
     try {
       const headers = await getAuthHeaders();
@@ -396,12 +402,10 @@ function AdminDashboardPage() {
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut().catch(() => {});
+    localStorage.removeItem("admin_authenticated");
     localStorage.removeItem("admin_token");
-    localStorage.removeItem("demo_access");
-    localStorage.removeItem("otp_access_until");
+    setIsAdmin(false);
     toast.success("Signed out of Admin Dashboard");
-    window.location.href = "/auth";
   };
 
   // Filter rows based on search & status

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { ContentProtection } from "@/components/security/ContentProtection";
 
-const PUBLIC_PREFIXES = ["/auth", "/.lovable", "/.mcp", "/.well-known", "/api"];
+const PUBLIC_PREFIXES = ["/auth", "/admin", "/.lovable", "/.mcp", "/.well-known", "/api"];
 
 /**
  * Sign-in first: every reading surface is behind the invite gate.
