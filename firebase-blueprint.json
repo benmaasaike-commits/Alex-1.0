@@ -59,6 +59,38 @@
         "page_number": { "type": "number", "required": true },
         "updated_at": { "type": "string", "required": true }
       }
+    },
+    "OtpCode": {
+      "collection": "otp_codes",
+      "fields": {
+        "email": { "type": "string", "required": true },
+        "otp": { "type": "string", "required": true },
+        "created_at": { "type": "string", "required": true },
+        "expires_at": { "type": "string", "required": true },
+        "verified": { "type": "boolean", "required": true }
+      }
+    },
+    "ReaderSession": {
+      "collection": "reader_sessions",
+      "fields": {
+        "email": { "type": "string", "required": true },
+        "created_at": { "type": "string", "required": true },
+        "expires_at": { "type": "string", "required": true }
+      }
+    },
+    "Book": {
+      "collection": "books",
+      "fields": {
+        "book_id": { "type": "string", "required": true },
+        "title": { "type": "string", "required": true },
+        "subtitle": { "type": "string", "required": true },
+        "author": { "type": "string", "required": true },
+        "blurb": { "type": "string", "required": true },
+        "pieces": { "type": "number", "required": true },
+        "pages": { "type": "number", "required": true },
+        "path": { "type": "string", "required": true },
+        "theme": { "type": "string", "required": true }
+      }
     }
   }
 }

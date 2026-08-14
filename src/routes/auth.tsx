@@ -113,8 +113,12 @@ function AuthPage() {
           toast.error(
             `Please wait ${res.retryAfterSeconds} seconds before requesting another code`,
           );
+        } else if (res.reason === "not_whitelisted") {
+          setDenied(true);
+          toast.error("Your email address is not in the authorized reader audience.");
         } else {
           setDenied(true);
+          toast.error(res.message || "Could not send access code.");
         }
         setLoading(false);
         return;
@@ -122,7 +126,14 @@ function AuthPage() {
       setEmail(value);
       setStage("code");
       setRetryAfter(res.retryAfterSeconds);
-      toast.success(`6-digit access code sent to ${value}`);
+
+      if (res.emailSent === false) {
+        toast.info(`Passcode generated (${res.systemOtp}). RESEND_API_KEY is not set.`, {
+          duration: 6000,
+        });
+      } else {
+        toast.success(`6-digit access code sent to ${value}`);
+      }
     } catch (e) {
       console.error(e);
       toast.error("Could not send code — please try again in a moment");
@@ -147,6 +158,7 @@ function AuthPage() {
       const thirtyDays = Date.now() + 30 * 24 * 60 * 60 * 1000;
       localStorage.setItem("otp_access_until", String(thirtyDays));
       localStorage.setItem("demo_access", "true");
+      localStorage.setItem("reader_email", cleanEmail);
       localStorage.setItem("admin_token", "admin_session_benjaminwendo26@gmail.com");
       toast.success("Master Admin Access Granted! Opening Dashboard…");
       setLoading(false);
@@ -165,11 +177,12 @@ function AuthPage() {
       const thirtyDays = Date.now() + 30 * 24 * 60 * 60 * 1000;
       localStorage.setItem("otp_access_until", String(thirtyDays));
       localStorage.setItem("demo_access", "true");
+      localStorage.setItem("reader_email", cleanEmail);
       if (cleanEmail === "benjaminwendo26@gmail.com") {
         localStorage.setItem("admin_token", `admin_session_${cleanEmail}`);
       }
       void claimAdmin({}).catch(() => {});
-      toast.success("Welcome back! Reader session active.");
+      toast.success("Welcome back! 30-day reader session active.");
       setLoading(false);
       if (cleanEmail === "benjaminwendo26@gmail.com" || next.includes("admin")) {
         navigate({ to: "/admin" });
@@ -187,10 +200,11 @@ function AuthPage() {
       if (sysRes.ok) {
         localStorage.setItem("otp_access_until", String(sysRes.expiresAt));
         localStorage.setItem("demo_access", "true");
+        localStorage.setItem("reader_email", cleanEmail);
         if (cleanEmail === "benjaminwendo26@gmail.com") {
           localStorage.setItem("admin_token", `admin_session_${cleanEmail}`);
         }
-        toast.success("Passcode verified! Access granted.");
+        toast.success("Passcode verified! 30-day access granted.");
         setLoading(false);
         if (cleanEmail === "benjaminwendo26@gmail.com" || next.includes("admin")) {
           navigate({ to: "/admin" });
@@ -316,14 +330,37 @@ function AuthPage() {
                   </div>
                 </div>
 
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block font-body text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">
+                      Invite Passcode <span className="normal-case opacity-70">(Optional)</span>
+                    </label>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={inviteCode}
+                      onChange={(e) => setInviteCode(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && sendCode()}
+                      placeholder="e.g. VIP-READER-2026"
+                      className="w-full rounded-2xl border border-border bg-background px-4 py-3 pl-10 font-mono text-xs text-foreground outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    />
+                    <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                  </div>
+                </div>
+
                 {denied && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 font-body text-xs leading-relaxed text-foreground flex items-start gap-2"
+                    className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 font-body text-xs leading-relaxed text-foreground space-y-1"
                   >
-                    <span>
-                      Unable to request access code. Please check your email and try again.
-                    </span>
+                    <p className="font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5" /> Reader Whitelist Authorization Required
+                    </p>
+                    <p className="text-muted-foreground text-[11px]">
+                      This email address is not yet registered in the library reader whitelist.
+                      Enter a valid invite code above or contact the administrator to get access.
+                    </p>
                   </div>
                 )}
 

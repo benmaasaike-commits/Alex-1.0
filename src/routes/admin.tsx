@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -275,39 +276,89 @@ function AdminDashboardPage() {
   }, []);
 
   const handleAddReader = async () => {
-    const value = emailInput.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      toast.error("Please enter a valid email address");
-      return;
-    }
-    setBusy(true);
-    try {
-      const headers = await getAuthHeaders();
-      await addReaderFn({
-        data: { email: value, note: noteInput.trim() || undefined },
-        headers,
-      });
-      setEmailInput("");
-      setNoteInput("");
-      setAddDialogOpen(false);
-      toast.success(`${value} added to authorized whitelist`);
-      await load();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not add reader");
-    } finally {
-      setBusy(false);
-    }
-  };
+    const raw = emailInput.trim().toLowerCase();
+    if (!raw) return;
 
-  const handleBulkAddReaders = async () => {
     const emails = Array.from(
       new Set(
-        bulkEmailsInput
+        raw
           .split(/[\s,;]+/)
           .map((e) => e.trim().toLowerCase())
           .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)),
       ),
     );
+
+    if (!emails.length) {
+      toast.error("Please enter valid email address(es)");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const headers = await getAuthHeaders();
+      if (emails.length === 1) {
+        await addReaderFn({
+          data: { email: emails[0]!, note: noteInput.trim() || undefined },
+          headers,
+        });
+        toast.success(`${emails[0]} added to authorized whitelist`);
+      } else {
+        await addReadersFn({ data: { emails }, headers });
+        toast.success(`${emails.length} emails added to authorized whitelist`);
+      }
+      setEmailInput("");
+      setNoteInput("");
+      setAddDialogOpen(false);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not add reader(s)");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const parsedBulkEmails = useMemo(() => {
+    if (!bulkEmailsInput.trim()) return { valid: [], invalid: [], tokens: [] };
+
+    const rawTokens = bulkEmailsInput
+      .split(/[\n,;]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const valid: string[] = [];
+    const invalid: string[] = [];
+    const tokens: { text: string; isValid: boolean }[] = [];
+    const seen = new Set<string>();
+
+    for (const token of rawTokens) {
+      const normalized = token.toLowerCase();
+      const isValid = emailRegex.test(normalized);
+      tokens.push({ text: token, isValid });
+      if (isValid) {
+        if (!seen.has(normalized)) {
+          seen.add(normalized);
+          valid.push(normalized);
+        }
+      } else {
+        invalid.push(token);
+      }
+    }
+
+    return { valid, invalid, tokens };
+  }, [bulkEmailsInput]);
+
+  const handleCleanInvalidEmails = () => {
+    if (!parsedBulkEmails.valid.length) {
+      setBulkEmailsInput("");
+      return;
+    }
+    setBulkEmailsInput(parsedBulkEmails.valid.join("\n"));
+    toast.info("Removed invalid email entries from list");
+  };
+
+  const handleBulkAddReaders = async () => {
+    const emails = parsedBulkEmails.valid;
     if (!emails.length) {
       toast.error("No valid email addresses found in input");
       return;
@@ -754,23 +805,102 @@ function AdminDashboardPage() {
                           </DialogTitle>
                           <DialogDescription className="font-body text-xs text-muted-foreground">
                             Paste a list of email addresses separated by commas, newlines, or
-                            semicolons.
+                            semicolons. Invalid formats are highlighted in real-time below.
                           </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4 pt-2">
-                          <textarea
-                            rows={6}
-                            value={bulkEmailsInput}
-                            onChange={(e) => setBulkEmailsInput(e.target.value)}
-                            placeholder="alice@example.com&#10;bob@example.com, charlie@example.com"
-                            className="w-full rounded-2xl border border-border bg-background p-3 font-mono text-xs text-foreground outline-none focus:border-primary"
-                          />
+                          <div className="relative">
+                            <textarea
+                              rows={5}
+                              value={bulkEmailsInput}
+                              onChange={(e) => setBulkEmailsInput(e.target.value)}
+                              placeholder="alice@example.com&#10;bob@example.com, charlie@example.com"
+                              className={cn(
+                                "w-full rounded-2xl border p-3 font-mono text-xs text-foreground outline-none transition-all",
+                                parsedBulkEmails.invalid.length > 0
+                                  ? "border-rose-500/70 bg-rose-500/5 focus:border-rose-500 focus:ring-1 focus:ring-rose-500/30"
+                                  : parsedBulkEmails.valid.length > 0
+                                    ? "border-emerald-500/70 bg-emerald-500/5 focus:border-emerald-500"
+                                    : "border-border bg-background focus:border-primary",
+                              )}
+                            />
+                          </div>
+
+                          {/* Real-Time Visual Validation Badges & Live Chips */}
+                          {bulkEmailsInput.trim() !== "" && (
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between text-xs font-mono">
+                                <div className="flex items-center gap-2">
+                                  <Badge
+                                    variant="outline"
+                                    className={cn(
+                                      "gap-1 font-mono text-[11px]",
+                                      parsedBulkEmails.valid.length > 0
+                                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold"
+                                        : "border-muted text-muted-foreground",
+                                    )}
+                                  >
+                                    <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                                    {parsedBulkEmails.valid.length} Valid
+                                  </Badge>
+
+                                  {parsedBulkEmails.invalid.length > 0 && (
+                                    <Badge
+                                      variant="outline"
+                                      className="border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400 gap-1 font-mono text-[11px] font-semibold"
+                                    >
+                                      <AlertTriangle className="h-3 w-3 text-rose-500" />
+                                      {parsedBulkEmails.invalid.length} Invalid
+                                    </Badge>
+                                  )}
+                                </div>
+
+                                {parsedBulkEmails.invalid.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={handleCleanInvalidEmails}
+                                    className="text-[11px] text-rose-500 hover:text-rose-600 underline font-mono flex items-center gap-1 transition-colors"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                    Clean Invalid
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* Interactive Live Email Chips */}
+                              <div className="max-h-36 overflow-y-auto rounded-2xl border border-border bg-muted/20 p-2.5 flex flex-wrap gap-1.5">
+                                {parsedBulkEmails.tokens.map((token, idx) => (
+                                  <span
+                                    key={`${token.text}-${idx}`}
+                                    className={cn(
+                                      "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] border transition-all",
+                                      token.isValid
+                                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                                        : "bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/70 font-semibold ring-1 ring-rose-500/30 animate-pulse",
+                                    )}
+                                  >
+                                    {token.isValid ? (
+                                      <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                    ) : (
+                                      <AlertTriangle className="h-3 w-3 text-rose-600 dark:text-rose-400 shrink-0" />
+                                    )}
+                                    <span className="truncate max-w-[220px]">{token.text}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
                           <Button
                             onClick={handleBulkAddReaders}
-                            disabled={busy}
+                            disabled={busy || !parsedBulkEmails.valid.length}
                             className="w-full rounded-full font-body text-xs uppercase tracking-wider font-bold"
                           >
-                            {busy ? "Importing…" : "Import All Emails"}
+                            {busy
+                              ? "Importing…"
+                              : `Import ${parsedBulkEmails.valid.length} Valid Email${
+                                  parsedBulkEmails.valid.length === 1 ? "" : "s"
+                                }`}
                           </Button>
                         </div>
                       </DialogContent>

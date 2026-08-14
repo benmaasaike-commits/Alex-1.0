@@ -132,6 +132,18 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.search.startsWith("?/")) {
+      const redirectPath = window.location.search.slice(2).replace(/~and~/g, "&");
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname.replace(/\/$/, "") + "/" + redirectPath + window.location.hash,
+      );
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AccessGate>
