@@ -32,6 +32,12 @@ export function ReaderShell({
   const [user, setUser] = useState<User | null>(null);
   const { style, reduceMotion } = useReadingPrefs();
 
+  // Determine viewport temperature based on story type
+  const temperature = 
+    story.type === "A" ? "temp-cold" : 
+    story.type === "C" ? "temp-dread" : 
+    "temp-neutral";
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUser(data?.session?.user ?? null));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, sess) => {
@@ -47,6 +53,7 @@ export function ReaderShell({
         reduceMotion ? " reader-reduced-motion" : ""
       }`}
     >
+      <div className={`viewport-overlay ${temperature}`} />
       <AmbientSprites book="spook" />
       <div className="scanline fixed inset-0 pointer-events-none opacity-30 z-10" />
 
@@ -121,7 +128,7 @@ export function ReaderShell({
       </header>
 
       {/* Content */}
-      <main className="relative z-0 flex-1 mx-auto max-w-3xl w-full px-4 md:px-6 py-10 md:py-16">
+      <main className="relative z-0 flex-1 mx-auto max-w-3xl w-full px-4 md:px-6 py-10 md:py-16 text-fade-reveal">
         {children}
       </main>
 

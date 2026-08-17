@@ -116,20 +116,42 @@
   }
   /* Microfilm-style scrollbar */
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
   }
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: var(--color-paper-dark);
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
   }
   ::-webkit-scrollbar-thumb {
-    background: color-mix(in oklab, var(--color-ink) 30%, transparent);
-    border-radius: 0;
-    border: 2px solid var(--color-background);
+    background: var(--color-ink);
+    border: 3px solid var(--color-paper-dark);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in oklab, var(--color-ink) 55%, transparent);
+    background: var(--color-stamp);
   }
+}
+
+/* Immersive Text Fade Effect */
+.text-fade-reveal {
+  mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+}
+
+/* Viewport Temperature Classes */
+.temp-neutral { --temp-mix: transparent; }
+.temp-cold { --temp-mix: rgba(0, 100, 255, 0.05); }
+.temp-dread { --temp-mix: rgba(139, 30, 30, 0.05); }
+.temp-void { --temp-mix: rgba(0, 0, 0, 0.1); }
+
+.viewport-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  background: var(--temp-mix);
+  transition: background 2s ease-in-out;
 }
 
 /* Utilities */

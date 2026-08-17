@@ -24,6 +24,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  Music,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/firebase";

@@ -12,6 +12,7 @@ import {
   Link as LinkIcon,
   Instagram,
   RefreshCw,
+  Music,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -71,7 +72,7 @@ interface Props {
 }
 
 export function SelectionMenu({ text, x, y, story, brand, pageNumber, onClose }: Props) {
-  const [cardOpen, setCardOpen] = useState<"card" | "canvas" | null>(null);
+  const [cardOpen, setCardOpen] = useState<"card" | "canvas" | "spotify" | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const blue = brand.theme === "blue";
   const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
@@ -140,6 +141,14 @@ export function SelectionMenu({ text, x, y, story, brand, pageNumber, onClose }:
           <ImageIcon className="h-3 w-3" /> Story
         </button>
         <button
+          onClick={() => setCardOpen("spotify")}
+          disabled={tooLong}
+          className={btnClass + sepClass + (tooLong ? " opacity-40 cursor-not-allowed" : "")}
+          title="Spotify Share (Canvas)"
+        >
+          <Music className="h-3 w-3" /> Spotify
+        </button>
+        <button
           onClick={onClose}
           aria-label="Close selection menu"
           className={
@@ -178,7 +187,8 @@ export function SelectionMenu({ text, x, y, story, brand, pageNumber, onClose }:
 
       {cardOpen && (
         <ShareCardModal
-          variant={cardOpen}
+          variant={cardOpen === "spotify" ? "canvas" : cardOpen}
+          isSpotify={cardOpen === "spotify"}
           quote={text}
           story={story}
           brand={brand}
@@ -195,6 +205,7 @@ export function SelectionMenu({ text, x, y, story, brand, pageNumber, onClose }:
 
 function ShareCardModal({
   variant,
+  isSpotify = false,
   quote,
   story,
   brand,
@@ -202,6 +213,7 @@ function ShareCardModal({
   onClose,
 }: {
   variant: "card" | "canvas";
+  isSpotify?: boolean;
   quote: string;
   story: ShareStory;
   brand: ShareBrand;
@@ -213,7 +225,7 @@ function ShareCardModal({
   const [renderError, setRenderError] = useState<string | null>(null);
 
   const [cardVariant, setCardVariant] = useState<"card" | "canvas">(variant);
-  const isCanvas = cardVariant === "canvas";
+  const isCanvas = cardVariant === "canvas" || isSpotify;
 
   // Responsive card sizing — scale down on narrow viewports
   const baseW = isCanvas ? 360 : 480;
@@ -440,8 +452,8 @@ function ShareCardModal({
   };
 
   const trimmed = trimTo40Words(quote);
-  const [cardTheme, setCardTheme] = useState<"leather" | "linen" | "archival" | "blush">(
-    blueCard ? "blush" : "leather",
+  const [cardTheme, setCardTheme] = useState<"leather" | "linen" | "archival" | "blush" | "spotify">(
+    isSpotify ? "spotify" : blueCard ? "blush" : "leather",
   );
 
   return (
@@ -551,6 +563,17 @@ function ShareCardModal({
                   }`}
                 >
                   🌸 Blush Hardcover
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCardTheme("spotify")}
+                  className={`px-2.5 py-2 rounded-xl border text-left transition-all ${
+                    cardTheme === "spotify"
+                      ? "border-[#1DB954] bg-[#1DB954]/25 text-[#1DB954] font-bold shadow-sm"
+                      : "border-paper/20 text-paper/80 hover:border-[#1DB954]/60 hover:text-paper"
+                  }`}
+                >
+                  🎧 Spotify Canvas
                 </button>
               </div>
             </div>
@@ -1034,6 +1057,61 @@ function ShareCardModal({
                       <div className="text-right font-mono text-[8px] uppercase tracking-widest text-paper/60">
                         <div>OFFICIAL COPY</div>
                         <div className="text-[#E7A9C1] font-bold">{buyUrl}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {cardTheme === "spotify" && (
+                <div
+                  ref={ref}
+                  className="share-card relative overflow-hidden origin-top-left rounded-2xl shadow-2xl flex flex-col justify-end p-8"
+                  style={{
+                    width: baseW,
+                    height: baseH,
+                    transform: `scale(${scale})`,
+                    backgroundColor: "#000",
+                    fontFamily: "'Libre Baskerville', Georgia, serif",
+                  }}
+                >
+                  {/* Spotify Looping Backdrop Placeholder (Gradients) */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent z-0" />
+                  <div className="absolute inset-0 opacity-40 animate-aurora mix-blend-screen bg-[radial-gradient(circle_at_50%_50%,#1DB954,transparent_70%)]" />
+
+                  <div className="relative z-10 space-y-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-[#1DB954] rounded-full flex items-center justify-center shadow-lg">
+                        <Music className="text-black h-6 w-6" />
+                      </div>
+                      <div>
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-[#1DB954] font-bold">
+                          Now Reading
+                        </div>
+                        <div className="text-white text-sm font-bold truncate">
+                          {story.title}
+                        </div>
+                      </div>
+                    </div>
+
+                    <blockquote
+                      className="text-white leading-relaxed italic"
+                      style={{
+                        fontSize: isCanvas ? 22 : 24,
+                        textShadow: "0 2px 20px rgba(0,0,0,0.8)",
+                      }}
+                    >
+                      &ldquo;{trimmed}&rdquo;
+                    </blockquote>
+
+                    <div className="flex items-center justify-between pt-4 border-t border-white/20">
+                      <div className="text-white/60 text-[9px] uppercase tracking-widest font-mono">
+                        SPOOK · {brand.fileLabel}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-1.5 h-1.5 bg-white/40 rounded-full animate-eq-1" />
+                        <div className="w-1.5 h-3 bg-[#1DB954] rounded-full animate-eq-2" />
+                        <div className="w-1.5 h-2 bg-white/40 rounded-full animate-eq-3" />
                       </div>
                     </div>
                   </div>
