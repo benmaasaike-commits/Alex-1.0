@@ -6,7 +6,9 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  redirect,
 } from "@tanstack/react-router";
+import { getRequest } from "@tanstack/react-start/server";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
 
@@ -76,7 +78,48 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<{
+  queryClient: QueryClient;
+  auth?: { isAuthenticated: boolean };
+}>()({
+  beforeLoad: async ({ location }) => {
+    const routeIsPublic =
+      location.pathname === "/" ||
+      location.pathname.startsWith("/auth") ||
+      location.pathname.startsWith("/admin") ||
+      location.pathname.startsWith("/.lovable") ||
+      location.pathname.startsWith("/.mcp") ||
+      location.pathname.startsWith("/.well-known") ||
+      location.pathname.startsWith("/api");
+
+    let hasServerSession = false;
+
+    try {
+      const request = getRequest();
+      const headers = request?.headers ? new Headers(request.headers as HeadersInit) : new Headers();
+      const authHeader = headers.get("authorization") ?? "";
+      const cookieHeader = headers.get("cookie") ?? "";
+
+      hasServerSession =
+        authHeader.startsWith("Bearer ") ||
+        /(?:^|;\s*)(?:sb-|otp_access_until|admin_token)=/i.test(cookieHeader);
+    } catch {
+      hasServerSession = false;
+    }
+
+    if (typeof window === "undefined" && !routeIsPublic && !hasServerSession) {
+      throw redirect({
+        to: "/auth",
+        search: { next: location.pathname + location.searchStr },
+      });
+    }
+
+    return {
+      auth: {
+        isAuthenticated: hasServerSession || routeIsPublic,
+      },
+    };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },

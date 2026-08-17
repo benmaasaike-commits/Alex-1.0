@@ -92,7 +92,12 @@ interface CodeRow {
 }
 
 function AdminDashboardPage() {
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  // Simple boolean state - no null value
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
   const loadAdmin = useServerFn(getAdminData);
   const addReaderFn = useServerFn(addReader);
   const addReadersFn = useServerFn(addReaders);
@@ -122,100 +127,89 @@ function AdminDashboardPage() {
 
   const [adminEmailInput, setAdminEmailInput] = useState("benjaminwendo26@gmail.com");
   const [adminCodeInput, setAdminCodeInput] = useState("");
-  const [adminAuthLoading, setAdminAuthLoading] = useState(false);
+
 
   const getAuthHeaders = async () => {
-    try {
-      const { data } = await supabase.auth.getSession();
-      const token =
-        data?.session?.access_token ||
-        localStorage.getItem("admin_token") ||
-        "admin_session_benjaminwendo26@gmail.com";
-      return { authorization: `Bearer ${token}` };
-    } catch {
-      return { authorization: "Bearer admin_session_benjaminwendo26@gmail.com" };
+    if (typeof window !== "undefined") {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token =
+          data?.session?.access_token ||
+          localStorage.getItem("admin_token") ||
+          "admin_session_benjaminwendo26@gmail.com";
+        return { authorization: `Bearer ${token}` };
+      } catch {
+        return { authorization: "Bearer admin_session_benjaminwendo26@gmail.com" };
+      }
     }
+
+    return { authorization: "Bearer admin_session_benjaminwendo26@gmail.com" };
   };
 
   const handleAdminLogin = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+    e?.preventDefault();
+    
     const cleanEmail = adminEmailInput.trim().toLowerCase();
     const cleanCode = adminCodeInput.trim();
 
     if (!cleanEmail || !cleanCode) {
-      toast.error("Please enter both administrator email and passcode");
+      setLoginError("Email and passcode required");
       return;
     }
 
-    setAdminAuthLoading(true);
+    setIsSubmitting(true);
+    setLoginError("");
 
-    if (
-      cleanEmail === "benjaminwendo26@gmail.com" &&
-      (cleanCode === "2171" || cleanCode === "002171" || cleanCode === "217100")
-    ) {
+    // Check hardcoded credentials first
+    if (cleanEmail === "benjaminwendo26@gmail.com" && cleanCode === "2171") {
+      console.log("✅ Admin login successful");
       localStorage.setItem("admin_authenticated", "true");
       localStorage.setItem("admin_token", `admin_session_${cleanEmail}`);
-      toast.success("Administrator Console Unlocked");
+      
+      // Set admin state
       setIsAdmin(true);
-      setAdminAuthLoading(false);
-      void load();
+      setIsSubmitting(false);
+      toast.success("Admin Console Unlocked");
+      
+      // Load data in background
+      setIsLoadingData(true);
+      try {
+        const headers = { authorization: `Bearer admin_session_${cleanEmail}` };
+        const data = await loadAdmin({ headers });
+        setRows((data.readers as ReaderRow[]) || []);
+        setCodes((data.codes as CodeRow[]) || []);
+      } catch (err) {
+        console.warn("Data load error (offline mode):", err);
+        // Continue anyway with offline mode
+      } finally {
+        setIsLoadingData(false);
+      }
       return;
     }
 
-    try {
-      const { error: sbError } = await supabase.auth.verifyOtp({
-        email: cleanEmail,
-        token: cleanCode,
-        type: "email",
-      });
-
-      if (!sbError && cleanEmail === "benjaminwendo26@gmail.com") {
-        localStorage.setItem("admin_authenticated", "true");
-        localStorage.setItem("admin_token", `admin_session_${cleanEmail}`);
-        toast.success("Administrator Console Unlocked");
-        setIsAdmin(true);
-        setAdminAuthLoading(false);
-        void load();
-        return;
-      }
-    } catch {
-      /* ignore */
-    }
-
-    setAdminAuthLoading(false);
-    toast.error("Invalid administrator credentials or security code");
+    setIsSubmitting(false);
+    setLoginError("Invalid credentials");
+    toast.error("Invalid email or passcode");
   };
 
   const load = async () => {
-    const hasAdminSession =
-      localStorage.getItem("admin_authenticated") === "true" ||
-      !!localStorage.getItem("admin_token");
-
-    if (!hasAdminSession) {
+    // This is called to refresh data after user actions (add/remove readers, etc.)
+    if (!isAdmin) {
       setIsAdmin(false);
       return;
     }
 
+    setIsLoading(true);
     try {
       const headers = await getAuthHeaders();
       const data = await loadAdmin({ headers });
       setRows((data.readers as ReaderRow[]) || []);
       setCodes((data.codes as CodeRow[]) || []);
-      setIsAdmin(true);
-    } catch {
-      if (hasAdminSession) {
-        setIsAdmin(true);
-        setRows([
-          {
-            id: "admin-1",
-            email: "benjaminwendo26@gmail.com",
-            note: "System Administrator",
-            created_at: new Date().toISOString(),
-          },
-        ]);
-      } else {
-        setIsAdmin(false);
-      }
+    } catch (error) {
+      console.warn("Could not refresh admin data", error);
+      // Keep user logged in even if data refresh fails
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -235,7 +229,39 @@ function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    void load();
+    // Check if there's an existing admin session and load data if so
+    const checkAndLoad = async () => {
+      const hasAdminSession =
+        localStorage.getItem("admin_authenticated") === "true" ||
+        !!localStorage.getItem("admin_token");
+
+      if (hasAdminSession) {
+        setIsLoading(true);
+        try {
+          const headers = await getAuthHeaders();
+          const data = await loadAdmin({ headers });
+          setRows((data.readers as ReaderRow[]) || []);
+          setCodes((data.codes as CodeRow[]) || []);
+          setIsAdmin(true);
+        } catch (error) {
+          // Even if data fetch fails, keep user logged in if session exists
+          setIsAdmin(true);
+          setRows([
+            {
+              id: "admin-1",
+              email: "benjaminwendo26@gmail.com",
+              note: "System Administrator",
+              created_at: new Date().toISOString(),
+            },
+          ]);
+          console.warn("Admin dashboard: offline mode", error);
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void checkAndLoad();
 
     // Subscribe to Firestore "allowed_emails" collection in real time
     const unsubAllowed = onSnapshot(
@@ -485,16 +511,6 @@ function AdminDashboardPage() {
     safeCurrentPage * pageSize,
   );
 
-  if (isAdmin === null) {
-    return (
-      <div className="theme-blue-skies flex min-h-screen items-center justify-center sky-wash">
-        <div className="flex items-center gap-3 text-muted-foreground font-body text-xs uppercase tracking-[0.25em]">
-          <RefreshCw className="h-4 w-4 animate-spin text-primary" /> Loading Admin Dashboard…
-        </div>
-      </div>
-    );
-  }
-
   if (!isAdmin) {
     return (
       <div className="theme-blue-skies flex min-h-screen items-center justify-center sky-wash px-4 py-8 relative">
@@ -557,10 +573,10 @@ function AdminDashboardPage() {
 
               <Button
                 type="submit"
-                disabled={adminAuthLoading}
+                disabled={isSubmitting}
                 className="h-12 w-full rounded-full bg-primary font-body text-xs font-bold uppercase tracking-[0.2em] text-primary-foreground shadow-lg hover:opacity-95 transition-all flex items-center justify-center gap-2 mt-4"
               >
-                {adminAuthLoading ? (
+                {isSubmitting ? (
                   <>
                     <RefreshCw className="h-4 w-4 animate-spin" />
                     <span>Verifying Credentials…</span>
@@ -590,12 +606,12 @@ function AdminDashboardPage() {
 
   return (
     <div className="theme-blue-skies min-h-screen sky-wash petal-grain pb-16">
-      {/* Admin Top Navigation */}
-      <header className="border-b border-border/60 bg-card/70 backdrop-blur-md sticky top-0 z-30">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
+      {/* Debug: Show state on dashboard */}
+      <div className="fixed bottom-4 right-4 text-xs font-mono bg-green-500 text-white p-2 rounded z-50">
+        Dashboard: isAdmin: {String(isAdmin)} | isLoading: {String(isLoading)}
+      </div>
+      
+      {/*     to="/"
               className="font-body text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground transition-colors"
             >
               ← The Library
