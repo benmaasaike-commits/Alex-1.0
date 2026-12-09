@@ -13,7 +13,7 @@ import {
  * `shouldCreateUser: false` — anyone not on the list simply has no account.
  */
 export const requestAccessCode = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         email: z.string().trim().email().max(255),
@@ -27,7 +27,7 @@ export const requestAccessCode = createServerFn({ method: "POST" })
  * Verify system-generated OTP for 30-day preselected audience sign-in.
  */
 export const verifySystemOtp = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         email: z.string().trim().email().max(255),
@@ -44,3 +44,23 @@ export const verifySystemOtp = createServerFn({ method: "POST" })
 export const claimFirstAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(({ context }) => claimFirstAdminOnServer(context.userId));
+
+/**
+ * Checks server session state safely during SSR route loading.
+ */
+export const checkServerSession = createServerFn({ method: "GET" }).handler(async () => {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  try {
+    const request = getRequest();
+    const headers = request?.headers ? new Headers(request.headers as HeadersInit) : new Headers();
+    const authHeader = headers.get("authorization") ?? "";
+    const cookieHeader = headers.get("cookie") ?? "";
+
+    const hasServerSession =
+      authHeader.startsWith("Bearer ") ||
+      /(?:^|;\s*)(?:sb-|otp_access_until|admin_token)=/i.test(cookieHeader);
+    return { hasServerSession };
+  } catch {
+    return { hasServerSession: false };
+  }
+});

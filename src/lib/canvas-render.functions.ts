@@ -20,5 +20,5 @@ interface Input {
 }
 
 export const renderCanvasSvg = createServerFn({ method: "POST" })
-  .inputValidator((d: Input) => d)
+  .validator((d: Input) => d)
   .handler(({ data }) => renderCanvasSvgOnServer(data));

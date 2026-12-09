@@ -33,10 +33,8 @@ export function ReaderShell({
   const { style, reduceMotion } = useReadingPrefs();
 
   // Determine viewport temperature based on story type
-  const temperature = 
-    story.type === "A" ? "temp-cold" : 
-    story.type === "C" ? "temp-dread" : 
-    "temp-neutral";
+  const temperature =
+    story.type === "A" ? "temp-cold" : story.type === "C" ? "temp-dread" : "temp-neutral";
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUser(data?.session?.user ?? null));

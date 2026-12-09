@@ -26,9 +26,19 @@ export function DocumentC({ story, page, pageNumber, isTitlePage }: Props) {
 
   // Parse advanced metadata with fallback regex
   const advancedMeta = {
-    ob: text.match(/OB[\s/.]*No[.:]?\s*([A-Z0-9/-]+)/i)?.[1] || `SPOOK/${String(story.id).padStart(2, "0")}-${pageNumber}`,
-    date: text.match(/DATE\s*[:-]?\s*([A-Za-z0-9/.\s,]+)/i)?.[1]?.split("\n")[0]?.trim() || "ARCHIVE PENDING",
-    loc: text.match(/LOCATION\s*[:-]?\s*([A-Za-z0-9-.\s,]+)/i)?.[1]?.split("\n")[0]?.trim() || "UNKNOWN SECTOR",
+    ob:
+      text.match(/OB[\s/.]*No[.:]?\s*([A-Z0-9/-]+)/i)?.[1] ||
+      `SPOOK/${String(story.id).padStart(2, "0")}-${pageNumber}`,
+    date:
+      text
+        .match(/DATE\s*[:-]?\s*([A-Za-z0-9/.\s,]+)/i)?.[1]
+        ?.split("\n")[0]
+        ?.trim() || "ARCHIVE PENDING",
+    loc:
+      text
+        .match(/LOCATION\s*[:-]?\s*([A-Za-z0-9-.\s,]+)/i)?.[1]
+        ?.split("\n")[0]
+        ?.trim() || "UNKNOWN SECTOR",
     classification: text.match(/CLASSIFICATION\s*[:-]?\s*([A-Z]+)/i)?.[1] || "EYES ONLY",
   };
 
@@ -63,7 +73,9 @@ export function DocumentC({ story, page, pageNumber, isTitlePage }: Props) {
             <div className="mt-1 break-words font-bold">{advancedMeta.date}</div>
           </div>
           <div className="min-w-0">
-            <div className="text-muted-foreground tracking-widest text-[8px] font-bold">LOCATION</div>
+            <div className="text-muted-foreground tracking-widest text-[8px] font-bold">
+              LOCATION
+            </div>
             <div className="mt-1 break-words font-bold">{advancedMeta.loc}</div>
           </div>
           <div className="min-w-0">

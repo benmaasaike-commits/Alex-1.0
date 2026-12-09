@@ -452,9 +452,9 @@ function ShareCardModal({
   };
 
   const trimmed = trimTo40Words(quote);
-  const [cardTheme, setCardTheme] = useState<"leather" | "linen" | "archival" | "blush" | "spotify">(
-    isSpotify ? "spotify" : blueCard ? "blush" : "leather",
-  );
+  const [cardTheme, setCardTheme] = useState<
+    "leather" | "linen" | "archival" | "blush" | "spotify"
+  >(isSpotify ? "spotify" : blueCard ? "blush" : "leather");
 
   return (
     <div
@@ -1088,9 +1088,7 @@ function ShareCardModal({
                         <div className="text-[10px] uppercase tracking-[0.2em] text-[#1DB954] font-bold">
                           Now Reading
                         </div>
-                        <div className="text-white text-sm font-bold truncate">
-                          {story.title}
-                        </div>
+                        <div className="text-white text-sm font-bold truncate">{story.title}</div>
                       </div>
                     </div>
 

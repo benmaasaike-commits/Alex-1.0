@@ -16,14 +16,17 @@
 ## Changes
 
 **Database (one migration)**
+
 - Insert the two emails into `allowed_emails` (safe to re-run; existing rows are left alone).
 
 **Email delivery**
+
 - Emails send from Lovable's default sender for now — nothing for you to set up. Delivery works today.
 - The email OTP template is switched to show the code (`{{ .Token }}`) instead of a magic link, so the six-digit field on the sign-in screen matches what readers receive.
 - The hourly auth-email limit is raised from the low default so a burst of invites doesn't hit a rate-limit error.
 
 **Verification**
+
 - Confirm the two emails appear in the invite list.
 - Confirm the sign-in screen accepts the invited address and rejects a non-invited one.
 

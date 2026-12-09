@@ -17,7 +17,7 @@ export const getAdminData = createServerFn({ method: "GET" })
 
 export const addReader = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         email: z.string().trim().email().max(255),
@@ -29,7 +29,7 @@ export const addReader = createServerFn({ method: "POST" })
 
 export const addReaders = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ emails: z.array(z.string().trim().email().max(255)).min(1).max(100) }).parse(data),
   )
   .handler(({ data, context }) =>
@@ -38,19 +38,19 @@ export const addReaders = createServerFn({ method: "POST" })
 
 export const removeReader = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ id: z.string().min(1) }).parse(data))
+  .validator((data: unknown) => z.object({ id: z.string().min(1) }).parse(data))
   .handler(({ data, context }) => removeReaderOnServer(context.supabase, context.userId, data.id));
 
 export const resendReaderOtp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ email: z.string().trim().email() }).parse(data))
+  .validator((data: unknown) => z.object({ email: z.string().trim().email() }).parse(data))
   .handler(({ data, context }) =>
     resendReaderOtpOnServer(context.supabase, context.userId, data.email),
   );
 
 export const createInviteCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         label: z.string().trim().max(120).optional(),
@@ -62,7 +62,7 @@ export const createInviteCode = createServerFn({ method: "POST" })
 
 export const revokeInviteCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ id: z.string().min(1) }).parse(data))
+  .validator((data: unknown) => z.object({ id: z.string().min(1) }).parse(data))
   .handler(({ data, context }) =>
     revokeInviteCodeOnServer(context.supabase, context.userId, data.id),
   );

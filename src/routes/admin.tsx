@@ -98,7 +98,7 @@ function AdminDashboardPage() {
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   const loadAdmin = useServerFn(getAdminData);
   const addReaderFn = useServerFn(addReader);
   const addReadersFn = useServerFn(addReaders);
@@ -129,7 +129,6 @@ function AdminDashboardPage() {
   const [adminEmailInput, setAdminEmailInput] = useState("benjaminwendo26@gmail.com");
   const [adminCodeInput, setAdminCodeInput] = useState("");
 
-
   const getAuthHeaders = async () => {
     if (typeof window !== "undefined") {
       try {
@@ -149,7 +148,7 @@ function AdminDashboardPage() {
 
   const handleAdminLogin = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    
+
     const cleanEmail = adminEmailInput.trim().toLowerCase();
     const cleanCode = adminCodeInput.trim();
 
@@ -166,12 +165,12 @@ function AdminDashboardPage() {
       console.log("✅ Admin login successful");
       localStorage.setItem("admin_authenticated", "true");
       localStorage.setItem("admin_token", `admin_session_${cleanEmail}`);
-      
+
       // Set admin state
       setIsAdmin(true);
       setIsSubmitting(false);
       toast.success("Admin Console Unlocked");
-      
+
       // Load data in background
       setIsLoadingData(true);
       try {
@@ -200,7 +199,7 @@ function AdminDashboardPage() {
       return;
     }
 
-    setIsLoading(true);
+    setIsLoadingData(true);
     try {
       const headers = await getAuthHeaders();
       const data = await loadAdmin({ headers });
@@ -210,7 +209,7 @@ function AdminDashboardPage() {
       console.warn("Could not refresh admin data", error);
       // Keep user logged in even if data refresh fails
     } finally {
-      setIsLoading(false);
+      setIsLoadingData(false);
     }
   };
 
@@ -237,7 +236,7 @@ function AdminDashboardPage() {
         !!localStorage.getItem("admin_token");
 
       if (hasAdminSession) {
-        setIsLoading(true);
+        setIsLoadingData(true);
         try {
           const headers = await getAuthHeaders();
           const data = await loadAdmin({ headers });
@@ -257,7 +256,7 @@ function AdminDashboardPage() {
           ]);
           console.warn("Admin dashboard: offline mode", error);
         } finally {
-          setIsLoading(false);
+          setIsLoadingData(false);
         }
       }
     };
@@ -609,10 +608,14 @@ function AdminDashboardPage() {
     <div className="theme-blue-skies min-h-screen sky-wash petal-grain pb-16">
       {/* Debug: Show state on dashboard */}
       <div className="fixed bottom-4 right-4 text-xs font-mono bg-green-500 text-white p-2 rounded z-50">
-        Dashboard: isAdmin: {String(isAdmin)} | isLoading: {String(isLoading)}
+        Dashboard: isAdmin: {String(isAdmin)} | isLoading: {String(isLoadingData)}
       </div>
-      
-      {/*     to="/"
+
+      <header className="border-b border-border/60 bg-background/80 backdrop-blur-md sticky top-0 z-40">
+        <div className="mx-auto max-w-6xl px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
               className="font-body text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground transition-colors"
             >
               ← The Library
